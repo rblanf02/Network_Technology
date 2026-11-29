@@ -118,60 +118,104 @@ figcaption { font-size: .88rem; color: #000000; margin-top: 6px; font-style: ita
     <main>
         <h1>Assignment - Network Layer</h1>
         
-      <h2>Theoretical part</h2>
-        <h3>1.1. Network Layer Concepts</h3>
+<h2>Theoretical part</h2>
+<h3>1.1. Network Layer Concepts</h3>
+<p>The network layer (OSI layer 3) is responsible for delivering packets across interconnected networks. Its key functions are logical addressing, routing (determining the best path), forwarding (moving each packet to the next hop) and, when needed, fragmentation and reassembly. Routers work at this layer and decide where to send each packet using the destination IP address.</p>
 
-            <h4>1.1.1. IP address</h4>
-            <p>An IP address is a unique number that identifies a device (more precisely, a network interface) in a network. An IPv4 address has 32 bits and is written as four decimal numbers separated by dots, for example 192.168.1.10. It has two parts: the network part, which identifies the network, and the host part, which identifies the device inside that network.</p>
+<h4>1.1.1. IP address</h4>
+<p>An IP address is a number that identifies a device (more precisely, a network interface) in a network. An IPv4 address has 32 bits, organised in four 8-bit octets and written in dotted-decimal notation, for example 192.168.10.34. The CIDR prefix length states how many leading bits identify the network, so the address has two parts: the network part and the host part. For example, 192.168.10.34/24 belongs to the network 192.168.10.0/24. IPv6 uses 128-bit addresses written as eight hexadecimal groups, which gives a much larger address space.</p>
 
-            <h4>1.1.2. Network subnets</h4>
-            <p>A subnet is a smaller logical network created by dividing a bigger one. This is done by using some bits of the host part to identify the subnet. Subnetting reduces broadcast traffic, makes the network easier to organise and secure, and avoids wasting IP addresses.</p>
-
-            <h4>1.1.3. Network classes</h4>
-            <p>The original IPv4 design divided addresses into classes according to the first octet:</p>
+<h4>1.1.2. Network subnets</h4>
+<p>A subnet is a smaller logical network obtained by dividing a bigger one. This is done by borrowing bits from the host part and using them to identify the subnet. Subnetting reduces broadcast domains, improves organisation and security, makes troubleshooting easier and avoids wasting addresses.</p>
+<p>Example: the pool 212.191.37.0/24 can be divided into two subnets with the mask 255.255.255.128 (/25):</p>
 <ul>
-    <li>Class A: 1–126, default mask 255.0.0.0 (/8), for very large networks.</li>
-    <li>Class B: 128–191, default mask 255.255.0.0 (/16), for medium networks.</li>
-    <li>Class C: 192–223, default mask 255.255.255.0 (/24), for small networks.</li>
-    <li>Class D: 224–239, used for multicast.</li>
-    <li>Class E: 240–255, reserved for experimental use.</li>
+    <li>Network 1: 212.191.37.0/25, hosts .1&ndash;.126, broadcast 212.191.37.127.</li>
+    <li>Network 2: 212.191.37.128/25, hosts .129&ndash;.254, broadcast 212.191.37.255.</li>
 </ul>
-<p>The range 127.x.x.x is reserved for loopback. Today classes are mostly replaced by CIDR, which allows masks of any length.</p>
+<p>Borrowing 2 bits gives four /26 subnets (2<sup>2</sup> = 4), each with 2<sup>6</sup> = 64 addresses:</p>
+<table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+        <tr><th>Subnet</th><th>Usable hosts</th><th>Broadcast</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>212.191.37.0/26</td><td>.1 &ndash; .62</td><td>.63</td></tr>
+        <tr><td>212.191.37.64/26</td><td>.65 &ndash; .126</td><td>.127</td></tr>
+        <tr><td>212.191.37.128/26</td><td>.129 &ndash; .190</td><td>.191</td></tr>
+        <tr><td>212.191.37.192/26</td><td>.193 &ndash; .254</td><td>.255</td></tr>
+    </tbody>
+</table>
 
+<h4>1.1.3. Network classes</h4>
+<p>The original IPv4 design divided addresses into five classes according to the first bits of the address:</p>
+<table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+        <tr><th>Class</th><th>First octet</th><th>First bits</th><th>Default mask</th><th>Use</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>A</td><td>1&ndash;126</td><td>0</td><td>255.0.0.0 (/8)</td><td>Large networks (about 16 million hosts)</td></tr>
+        <tr><td>B</td><td>128&ndash;191</td><td>10</td><td>255.255.0.0 (/16)</td><td>Medium networks (about 65,000 hosts)</td></tr>
+        <tr><td>C</td><td>192&ndash;223</td><td>110</td><td>255.255.255.0 (/24)</td><td>Small networks (254 hosts)</td></tr>
+        <tr><td>D</td><td>224&ndash;239</td><td>1110</td><td>N/A</td><td>Multicast</td></tr>
+        <tr><td>E</td><td>240&ndash;255</td><td>1111</td><td>N/A</td><td>Experimental</td></tr>
+    </tbody>
+</table>
+<p>The block 127.0.0.0/8 is reserved for loopback. Classes are now only historical terminology: current routing and subnetting use CIDR, which allows prefixes of any length. For this reason, "Class C" does not necessarily mean /24 in modern networks.</p>
 
-            <h4>1.1.4. Network mask</h4>
-            <p>The network mask is a 32-bit number that shows which part of an IP address belongs to the network and which part belongs to the host. The network bits are set to 1 and the host bits to 0. For example, 255.255.255.0 (or /24) means that the first 24 bits are the network. A device applies the mask to an IP address to obtain its network address and to decide whether another device is in the same network.</p>
+<h4>1.1.4. Network mask</h4>
+<p>The network mask is a 32-bit number that shows which bits of an IP address belong to the network and which belong to the host. Network bits are set to 1 and host bits to 0. For example, 255.255.255.0 (/24) means that the first 24 bits are the network. A device applies a bitwise AND between the IP address and the mask to obtain the network address, and uses it to decide whether another device is in the same network.</p>
+<p>Example: 212.191.37.10 AND 255.255.255.0 = 212.191.37.0.</p>
+<table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+        <tr><th>Prefix</th><th>Mask</th><th>Addresses</th><th>Usable hosts</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>/24</td><td>255.255.255.0</td><td>256</td><td>254</td></tr>
+        <tr><td>/25</td><td>255.255.255.128</td><td>128</td><td>126</td></tr>
+        <tr><td>/26</td><td>255.255.255.192</td><td>64</td><td>62</td></tr>
+        <tr><td>/27</td><td>255.255.255.224</td><td>32</td><td>30</td></tr>
+        <tr><td>/28</td><td>255.255.255.240</td><td>16</td><td>14</td></tr>
+        <tr><td>/29</td><td>255.255.255.248</td><td>8</td><td>6</td></tr>
+        <tr><td>/30</td><td>255.255.255.252</td><td>4</td><td>2</td></tr>
+    </tbody>
+</table>
 
-
-            <h4>1.1.5. Routing table</h4>
-            <p>A routing table is a list of rules stored in a host or a router that tells it where to send each packet. Each entry contains a destination network, its mask, the next hop (gateway), the outgoing interface and a metric (cost). When a packet arrives, the device chooses the entry with the most specific match for the destination address.</p>
-
-
-            <h4>1.1.6. Default gateway</h4>
-            <p>The default gateway is the router that a device uses when the destination is not in its own network. It is the "exit door" to other networks, such as the Internet. In the routing table it appears as the default route 0.0.0.0/0.</p>
-
-
-            <h4>1.1.7. Broadcast</h4>
-            <p>A broadcast address is used to send a packet to all devices in a network at once. In a subnet it is the last address, where all host bits are 1. For example, in 192.168.1.0/24 the broadcast address is 192.168.1.255. The address 255.255.255.255 is the limited broadcast, which stays inside the local network.</p>
-
-
-            <h4>1.1.8. Subnet address</h4>
-            <p>The subnet address (or network address) identifies the subnet itself. It is the first address of the range, where all host bits are 0, for example 192.168.1.0 for the network 192.168.1.0/24. It cannot be assigned to a device.</p>
-
-
-            <h4>1.1.9. Private network address</h4>
-            <p>Private addresses are ranges reserved for internal networks that are not routed on the public Internet (RFC 1918):</p>
+<h4>1.1.5. Routing table</h4>
+<p>A routing table is a database stored in a host or a router that tells it how to reach different networks. Each entry contains:</p>
 <ul>
-    <li>10.0.0.0 – 10.255.255.255 (10.0.0.0/8)</li>
-    <li>172.16.0.0 – 172.31.255.255 (172.16.0.0/12)</li>
-    <li>192.168.0.0 – 192.168.255.255 (192.168.0.0/16)</li>
+    <li><strong>Destination network</strong> and <strong>mask</strong> (together, the prefix).</li>
+    <li><strong>Next hop (gateway):</strong> the IP address of the next router on the path.</li>
+    <li><strong>Outgoing interface.</strong></li>
+    <li><strong>Metric:</strong> a cost (hop count, bandwidth, delay) used to choose between routes.</li>
+    <li><strong>Route source:</strong> how the route was learned (static, dynamic or default).</li>
 </ul>
-<p>Any organisation can use them freely, and the same addresses can be reused in many different private networks.</p>
+<p>When a packet arrives, the router reads the destination address and applies the <strong>longest prefix match</strong>: among all matching entries, the one with the most matching leading bits (the most specific) wins. For example, for the destination 10.128.1.77 the entries 0.0.0.0/0, 10.0.0.0/8, 10.128.0.0/16 and 10.128.1.0/24 all match, but the /24 is used. The router then decrements the TTL, recomputes the header checksum and forwards the packet to the next hop. If no route matches and there is no default route, the packet is dropped.</p>
 
+<h4>1.1.6. Default gateway</h4>
+<p>The default gateway is the router that a device uses when the destination is not in its own network. A host checks this by applying its mask to the destination address: if the destination is in the same network, it delivers the packet directly (resolving the MAC address with ARP); otherwise it sends the packet to the gateway. The gateway is the "exit door" to other networks such as the Internet, it must be in the same subnet as the host, and its address is usually the first or the last one of the range (for example 212.191.37.1 or 212.191.37.254). In the routing table it appears as the default route 0.0.0.0/0, which matches every destination but is the least specific, so it is only used when no other entry matches. For example, a router with entries for 212.220.3.0/24 and 212.77.98.0/24 sends a packet for 212.77.98.22 through the gateway 212.77.98.1, and sends everything else through the default route.</p>
 
-            <h4>1.1.10. Network address translation</h4>
-            <p>NAT is a technique used by routers to connect private networks to the Internet. The router replaces the private source address of outgoing packets with its own public address and stores the translation in a table. When the reply returns, it uses the table to send it to the correct internal device. In its most common form (PAT), it also changes the port number so many devices can share one public IP. NAT saves public IPv4 addresses and hides the internal structure of the network.</p>
+<h4>1.1.7. Broadcast</h4>
+<p>A broadcast address is used to send a packet to all devices of a network at once. In a traditional IPv4 subnet it is the last address, where all host bits are 1; it is calculated as the network address plus all host bits set to 1. For example, in 192.168.1.0/24 the broadcast address is 192.168.1.255, and in 212.191.37.0/25 it is 212.191.37.127. The address 255.255.255.255 is the limited broadcast: it is confined to the local link and routers do not forward it. A broadcast address cannot be assigned to a device. IPv6 has no broadcast and uses multicast and anycast instead.</p>
 
+<h4>1.1.8. Subnet address</h4>
+<p>The subnet address (or network address) identifies the subnet itself. It is the first address of the range, where all host bits are 0, and it is obtained by applying the mask to any address of the subnet. For example, 192.168.10.34/24 belongs to the subnet 192.168.10.0/24, and 212.191.37.70/26 belongs to 212.191.37.64/26. It identifies the prefix, not an ordinary host, so it cannot be assigned to a device. The usable host addresses are those between the network address and the broadcast address (for 212.191.37.64/26: .65 to .126).</p>
+
+<h4>1.1.9. Private network address</h4>
+<p>Private addresses are ranges reserved for internal networks. They are not globally routed on the public Internet (RFC 1918):</p>
+<ul>
+    <li>10.0.0.0/8 (10.0.0.0 &ndash; 10.255.255.255)</li>
+    <li>172.16.0.0/12 (172.16.0.0 &ndash; 172.31.255.255)</li>
+    <li>192.168.0.0/16 (192.168.0.0 &ndash; 192.168.255.255)</li>
+</ul>
+<p>Any organisation can use them freely, and the same addresses can be reused in many different private networks. Other special-purpose IPv4 ranges are loopback (127.0.0.0/8), link-local (169.254.0.0/16, used when normal configuration is not available) and multicast (224.0.0.0/4). Addresses can be assigned statically (servers, routers) or dynamically with DHCP, which gives each device an address, mask and gateway for a limited lease time.</p>
+
+<h4>1.1.10. Network address translation</h4>
+<p>NAT is a technique used by an edge router to connect private networks to the Internet. The router replaces the private source address of outgoing packets with a public address and stores the translation in a table; when the reply returns, the table is used to send it to the correct internal device. In its most common form (NAPT or PAT), it also rewrites the transport port, so many hosts can share one public IP. For example, 10.0.1.2:51514 is translated to 198.51.100.10:62001.</p>
+<ul>
+    <li><strong>Benefits:</strong> it conserves public IPv4 addresses, which are scarce, and allows internal networks to use private address space.</li>
+    <li><strong>Costs:</strong> the router must keep state, and inbound connections, peer-to-peer, IPsec and protocols that embed addresses become more complex. Carrier-grade NAT, where many customers share public addresses, also complicates logging and attribution.</li>
+    <li><strong>Security:</strong> NAT is not a firewall. It hides internal addresses but does not replace filtering, authentication or patching.</li>
+</ul>
+<p>IPv6 reduces the need for NAT thanks to global addressing, although firewalls are still needed to control reachability.</p>
         <h2>2. Practical part</h2>
         <h3>2.1. Use ping, pathping, and tracert to the following hosts:</h3>
 
