@@ -119,35 +119,79 @@ figcaption { font-size: .88rem; color: #000000; margin-top: 6px; font-style: ita
     <h1>Assignment - Network and Transport Layers</h1>
     
     <h2>Theoretical part</h2>
-    <h3>1.1. Network and Transport Layer Protocols</h3>
+<h3>1.1. Network and Transport Layer Protocols</h3>
+<p>The network layer (IP) moves packets between hosts across routers, while the transport layer (OSI layer 4) provides communication between application processes running on those hosts. Transport entities run only at the end systems, not in intermediate routers. Applications therefore behave as if they were directly connected, even though packets cross many links. The two main Internet transport protocols are TCP and UDP.</p>
 
-        <h4>1.1.1. TCP protocol</h4>
-        <p>TCP is a set of rules for sending data over the internet. It acts like a careful delivery service. It makes sure every piece of data arrives safely. If a piece gets lost, TCP asks to send it again. It is very reliable but a bit slow.</p>
+<h4>1.1.1. TCP protocol</h4>
+<p>The Transmission Control Protocol (TCP, RFC 9293) is a connection-oriented protocol that provides a reliable, ordered byte-stream service. It numbers every byte it sends and uses acknowledgements (ACKs), retransmission timers and receiver buffering to detect and repair loss, duplication and reordering. It also provides full-duplex communication, where each direction has its own sequence space, and it includes flow control and congestion control. TCP does not preserve message boundaries, so two <code>send()</code> calls may be returned by a single <code>recv()</code>, and the application must define its own framing. TCP guarantees neither latency nor minimum bandwidth. It is used by the web, email and file transfer.</p>
 
-        <h4>1.1.2. UDP protocol</h4>
-        <p>UDP is another way to send data. It is much faster than TCP. However, it does not check if the data arrives perfectly. If a piece gets lost, it just ignores it. It is great for live videos or online gaming where speed is the most important thing.</p>
+<h4>1.1.2. UDP protocol</h4>
+<p>The User Datagram Protocol (UDP, RFC 768) is a minimal, connectionless transport protocol that delivers best-effort datagrams. It provides no connection setup, retransmission, ordered delivery, flow control or congestion control, and it preserves message boundaries. Because it adds very little overhead, it is well suited to short request-reply exchanges such as DNS, to real-time media and games where late data is less useful than lost data, and to multicast or broadcast. It is not "always faster": actual performance depends on the application's behavior and on network conditions. Applications using UDP must tolerate loss, make operations idempotent (a retry can duplicate a request), and still apply congestion control appropriate for the Internet. QUIC is built on top of UDP.</p>
 
-        <h4>1.1.3. TCP protocol parameters</h4>
-        <p>These are the specific settings TCP uses to manage the data. They include the sender's address and the receiver's address. They also include special numbers to put the data back in the correct order. This helps prevent traffic jams on the network.</p>
+<h4>1.1.3. TCP protocol parameters</h4>
+<p>The TCP segment header has a minimum size of 20 bytes. Its main fields are:</p>
+<ul>
+    <li><strong>Source port and destination port</strong> (16 bits each), which identify the endpoints.</li>
+    <li><strong>Sequence number</strong> (32 bits), the position of the segment's first byte in the stream.</li>
+    <li><strong>Acknowledgment number</strong> (32 bits), the next byte expected (cumulative ACK).</li>
+    <li><strong>Data offset and flags</strong>: SYN, ACK, FIN, RST, PSH, URG, ECE and CWR.</li>
+    <li><strong>Window</strong> (16 bits), the receive window (rwnd) advertised for flow control.</li>
+    <li><strong>Checksum</strong> (16 bits), computed over the pseudo-header, header and payload.</li>
+    <li><strong>Urgent pointer</strong> (16 bits).</li>
+    <li><strong>Options</strong>, such as MSS, window scaling, timestamps and SACK permission.</li>
+</ul>
+<p>The sender also maintains the congestion window (cwnd) and the retransmission timeout (RTO). The amount of data in flight is limited by min(rwnd, cwnd).</p>
 
-        <h4>1.1.4. UDP protocol parameters</h4>
-        <p>UDP settings are much simpler. Because UDP does not track missing data, it uses fewer parameters. It mostly just includes where the data is coming from, where it is going, and the size of the message.</p>
+<h4>1.1.4. UDP protocol parameters</h4>
+<p>The UDP header is only 8 bytes long and contains four 16-bit fields: source port, destination port, length and checksum. After the header comes the application payload. There are no sequence numbers, acknowledgements, windows or flags, so UDP keeps no per-connection state.</p>
 
-        <h4>1.1.5. TCP connection</h4>
-        <p>A TCP connection is a secure, virtual link between two computers. Before they share any real information, they must agree to connect. They keep this link open until all the data is successfully shared.</p>
+<h4>1.1.5. TCP connection</h4>
+<p>A TCP connection is a logical association between two transport endpoints, created before normal data exchange and maintained as state (sequence numbers, windows, timers) at both hosts. It is identified by the protocol plus the source and destination IP addresses and ports. For this reason, one listening port can support many simultaneous connections with different peer tuples. The connection is not "secure" by itself: TCP does not provide confidentiality, which requires TLS (or DTLS/QUIC) on top. Life-cycle states include CLOSED, LISTEN, SYN-SENT, SYN-RECEIVED, ESTABLISHED, FIN-WAIT, CLOSE-WAIT, LAST-ACK and TIME-WAIT.</p>
 
-        <h4>1.1.6. Three-way handshake</h4>
-        <p>This is the standard process used to establish a TCP connection between two devices. First, the sending computer requests to open a connection. Second, the receiving computer acknowledges this request and indicates it is also ready. Finally, the first computer confirms it has received the acknowledgment. After these three steps, the data transfer can begin.</p>
-        
-        <h4>1.1.7. Connection establishment</h4>
-        <p>This is the full process of preparing computers to talk to each other. It uses the three-way handshake we just mentioned. Once this setup is complete, the computers trust each other and data can flow safely.</p>
+<h4>1.1.6. Three-way handshake</h4>
+<p>The three-way handshake synchronizes the initial sequence numbers of both sides:</p>
+<ol>
+    <li><strong>SYN:</strong> the client sends a segment with SYN set and Seq = x.</li>
+    <li><strong>SYN + ACK:</strong> the server replies with Seq = y and Ack = x + 1.</li>
+    <li><strong>ACK:</strong> the client sends Seq = x + 1 and Ack = y + 1.</li>
+</ol>
+<p>Three messages are needed so that both directions confirm reachability and acknowledge fresh initial sequence numbers. This also reduces confusion with delayed duplicate segments. After the third message, the connection is ESTABLISHED and data can flow. A weakness is SYN flooding, which consumes half-open state at the server. Mitigations include backlog tuning and SYN cookies.</p>
 
-        <h4>1.1.8. Connection release</h4>
-        <p>This is how computers end the conversation. When they finish sending all the files, they close the connection. This process frees up computer memory so they can connect with other devices later.</p>
+<h4>1.1.7. Connection establishment</h4>
+<p>The server performs a passive open (LISTEN/ACCEPT), and the client performs an active open (CONNECT). The client moves CLOSED &rarr; SYN-SENT &rarr; ESTABLISHED, and the server moves CLOSED &rarr; LISTEN &rarr; SYN-RECEIVED &rarr; ESTABLISHED. During establishment, the endpoints choose initial sequence numbers and exchange options (MSS, window scaling, SACK, timestamps) and initial window sizes. Establishment confirms that the peer is reachable and ready, but it does not authenticate the peer. Authentication and encryption are provided by higher layers such as TLS. In QUIC, the transport and TLS 1.3 handshakes are combined.</p>
 
-        <h4>1.1.9. Ports</h4>
-        <p>Ports are like numbered doors on a computer. A computer can do many things at once, like downloading a file and showing a website. Ports help the computer know which door the data should enter. For example, websites usually enter through door number 80 or 443.</p>
+<h4>1.1.8. Connection release</h4>
+<p>Release is orderly: each direction is closed independently with a FIN and an ACK, which gives a four-segment pattern. It also allows a half-close, where one endpoint has finished sending but can still receive. The active closer enters TIME-WAIT so that delayed segments are absorbed and the final ACK can be retransmitted if lost. A RST aborts the connection immediately, and unread data may be lost. A successful <code>close()</code> does not prove that the remote application processed the data or stored it durably. Closing frees memory and ports, so connection pooling and persistent connections reduce the overhead caused by high connection churn.</p>
 
+<h4>1.1.9. Ports</h4>
+<p>A port is a 16-bit number that selects a transport endpoint on a host, so it lets the operating system demultiplex incoming data to the right process (socket). A socket endpoint is commonly represented by protocol, IP address and port. IANA divides ports into three ranges:</p>
+<table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Range</th>
+            <th>Type</th>
+            <th>Examples</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>0&ndash;1023</td>
+            <td>System (well-known)</td>
+            <td>80 (HTTP), 443 (HTTPS), 53 (DNS), 25 (SMTP)</td>
+        </tr>
+        <tr>
+            <td>1024&ndash;49151</td>
+            <td>User (registered)</td>
+            <td>3306 (MySQL), 1433 (SQL Server)</td>
+        </tr>
+        <tr>
+            <td>49152&ndash;65535</td>
+            <td>Dynamic/private</td>
+            <td>Ephemeral client ports</td>
+        </tr>
+    </tbody>
+</table>
+<p>Clients receive a temporary ephemeral source port from the operating system for each outbound connection. Ports are conventions, not guarantees: traffic on port 443 is not necessarily HTTPS, so protocol validation and policy are still needed. For example, port 587 is message submission with a TLS policy, not simply "SMTPS". Port scanning (for example with Nmap) reveals reachable endpoints and must only be done with authorization.</p>
 <h2>2. Practical part</h2>
     <h3>2.1. Analysis of Network and Transport Layers</h3>
 
