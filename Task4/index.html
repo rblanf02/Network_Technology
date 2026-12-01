@@ -121,47 +121,47 @@ figcaption { font-size: .88rem; color: #000000; margin-top: 6px; font-style: ita
         <h2>1. Theoretical part</h2>
         <h3>1.1. Ethernet standards for physical layer, Ethernet limits, Ethernet frame</h3>
         <ul>
-          <li><strong>Ethernet standards for physical layer:</strong> Rules that define how data is transmitted over physical cables (e.g., 10BASE-T, 100BASE-TX, 1000BASE-T dictate speed and cable types).</li>
-          <li><strong>Ethernet limits:</strong> Physical constraints, primarily cable length; for example, standard twisted-pair copper cables are limited to 100 meters before the signal degrades.</li>
-          <li><strong>Ethernet frame:</strong> The data packet at the Data Link Layer, containing the source and destination MAC addresses, the data payload, and an error-checking sequence (FCS).</li>
+          <li><strong>Ethernet standards for physical layer:</strong> Specifications at Layer 1 of the OSI model that define electrical or optical signaling, connector types, cabling media, and transmission speeds. Common standards include 10BASE-T (10 Mbps over Cat3/Cat5 twisted pair), 100BASE-TX (100 Mbps Fast Ethernet over Cat5), 1000BASE-T (1 Gbps Gigabit Ethernet over Cat5e/Cat6), and fiber-optic variants such as 1000BASE-SX or 1000BASE-LX for high-speed, long-distance links.</li>
+          <li><strong>Ethernet limits:</strong> Physical and protocol constraints required for reliable signal transmission and collision handling. Standard twisted-pair copper cables are limited to a maximum segment length of 100 meters before signal attenuation degrades data, whereas single-mode fiber can span several kilometers. At the frame level, standard Ethernet enforces a minimum frame size of 64 bytes (to ensure collisions can be detected before transmission finishes) and a maximum standard frame size of 1518 bytes (1500 bytes of payload MTU plus 18 bytes of header and trailer, excluding optional VLAN tags).</li>
+          <li><strong>Ethernet frame:</strong> The structured Layer 2 Protocol Data Unit (PDU) used to encapsulate network-layer packets for local delivery. An Ethernet II frame starts with a 7-byte Preamble and 1-byte Start Frame Delimiter (SFD) for clock synchronization, followed by a 6-byte Destination MAC address, a 6-byte Source MAC address, a 2-byte EtherType field (indicating the encapsulated protocol, such as <code>0x0800</code> for IPv4 or <code>0x0806</code> for ARP), the variable-length Data Payload (46 to 1500 bytes), and a 4-byte Frame Check Sequence (FCS) using a CRC-32 checksum to detect corrupted frames.</li>
         </ul>
 
         <h3>1.2. MAC address, broadcasting</h3>
         <ul>
-          <li><strong>MAC address:</strong> A unique 48-bit hardware identifier assigned to a network adapter by the manufacturer.</li>
-          <li><strong>Broadcasting:</strong> The process of sending a single message to all devices on a local network simultaneously, using a special broadcast address (FF:FF:FF:FF:FF:FF).</li>
+          <li><strong>MAC address:</strong> A globally unique 48-bit (6-byte) physical hardware identifier burned into a Network Interface Card (NIC) by the manufacturer, typically written in hexadecimal notation (e.g., <code>88:F4:DA:DE:AF:5D</code>). The first 24 bits constitute the OUI (Organizationally Unique Identifier), which identifies the hardware vendor, while the remaining 24 bits are uniquely assigned by that manufacturer to identify the specific network interface.</li>
+          <li><strong>Broadcasting:</strong> A one-to-all Layer 2 communication method used to deliver a single frame simultaneously to every device within the same local broadcast domain. Broadcast frames use the reserved destination MAC address <code>FF:FF:FF:FF:FF:FF</code>; Layer 2 switches flood broadcast frames out of all active ports except the port on which they arrived, whereas Layer 3 routers block broadcasts so they do not propagate across separate networks.</li>
         </ul>
 
         <h3>1.3. The difference between hub, switch, and router</h3>
         <ul>
-          <li><strong>Hub:</strong> A basic Layer 1 device that receives data on one port and blindly repeats it to all other ports, causing unnecessary traffic.</li>
-          <li><strong>Switch:</strong> A smart Layer 2 device that learns the MAC addresses of connected devices and forwards data only to the specific port where the destination is located.</li>
-          <li><strong>Router:</strong> A Layer 3 device that connects completely different networks together and forwards traffic based on IP addresses.</li>
+          <li><strong>Hub:</strong> A basic Layer 1 (Physical Layer) multiport repeater with no packet-inspection intelligence. Any electrical signal received on one port is blindly regenerated and transmitted out of all other ports, forcing every connected host to share both a single collision domain and a single broadcast domain, which reduces effective throughput and creates security risks.</li>
+          <li><strong>Switch:</strong> An intelligent Layer 2 (Data Link Layer) forwarding device that inspects incoming Ethernet frames and dynamically builds a MAC address table (CAM table) mapping each host's MAC address to a specific physical switch port. Unicast frames are forwarded strictly to the destination port, isolating each port into its own separate collision domain while keeping all ports within the same broadcast domain (unless divided by VLANs).</li>
+          <li><strong>Router:</strong> A Layer 3 (Network Layer) device that interconnects distinct IP networks and makes forwarding decisions based on logical IP addresses and routing tables rather than MAC addresses. When routing a packet from one network to another, a router strips the incoming Layer 2 frame header, decrements the IP Time-to-Live (TTL), and encapsulates the packet inside a brand-new Layer 2 frame; crucially, routers separate both collision domains and broadcast domains.</li>
         </ul>
 
         <h3>1.4. CSMA/CD, collision, half and full duplex</h3>
         <ul>
-          <li><strong>CSMA/CD:</strong> (Carrier Sense Multiple Access with Collision Detection) A protocol used in older Ethernet networks to manage shared cables and avoid data crashes.</li>
-          <li><strong>Collision:</strong> Occurs when two devices transmit data on the same shared medium at the exact same time, corrupting the signal.</li>
-          <li><strong>Half duplex:</strong> A communication mode where devices can send or receive data, but not at the same time.</li>
-          <li><strong>Full duplex:</strong> A communication mode where devices can send and receive simultaneously on separate wire pairs, completely eliminating collisions.</li>
+          <li><strong>CSMA/CD:</strong> (Carrier Sense Multiple Access with Collision Detection) A media access control protocol used in legacy shared-bus or hub-based Ethernet networks. Before transmitting, a host listens to the medium to verify it is idle (<em>Carrier Sense</em>); since multiple nodes share the wire, any idle host may transmit (<em>Multiple Access</em>); if two hosts transmit at the same instant, they detect the resulting voltage spike (<em>Collision Detection</em>), immediately abort transmission, broadcast a jam signal so all stations recognize the collision, and wait for a randomized delay determined by the binary exponential backoff algorithm before retrying.</li>
+          <li><strong>Collision:</strong> Signal interference that occurs when two or more network interfaces transmit data onto a shared physical channel at the exact same time, overlapping their electrical signals and corrupting both frames so neither can be decoded properly.</li>
+          <li><strong>Half duplex:</strong> A communication mode in which a network interface can either transmit or receive data at any given moment, but cannot perform both operations simultaneously. Because incoming and outgoing traffic share the same transmission path, collisions can occur and CSMA/CD must remain active.</li>
+          <li><strong>Full duplex:</strong> A communication mode in which devices can transmit and receive data simultaneously over physically separate wire pairs (such as dedicated transmit and receive pairs in twisted-pair cabling connected to a switch). Because send and receive paths never intersect, collisions are completely eliminated, CSMA/CD is disabled, and the effective link capacity is doubled.</li>
         </ul>
 
         <h3>1.5. ARP request, detecting doubled IP address</h3>
         <ul>
-          <li><strong>ARP request:</strong> A network message that asks "Who has this IP address?" in order to find the corresponding physical MAC address.</li>
-          <li><strong>Detecting doubled IP address:</strong> Done by sending a "Gratuitous ARP" for the device's own IP when it connects; if another machine replies, a duplicated IP address conflict is detected.</li>
+          <li><strong>ARP request:</strong> (Address Resolution Protocol) A Layer 2 broadcast message sent when a host knows the target's IPv4 address within its local subnet and needs to resolve its corresponding physical MAC address. The sender broadcasts a frame asking "Who has IP X.X.X.X? Tell Y.Y.Y.Y", and the owner of that IP responds directly with a unicast ARP Reply containing its MAC address, which the requester stores temporarily in its local ARP cache.</li>
+          <li><strong>Detecting doubled IP address:</strong> Modern operating systems perform Duplicate Address Detection (DAD) before activating a newly assigned IPv4 address. The host broadcasts an <strong>ARP Probe</strong> (an ARP request with the sender IP field set to <code>0.0.0.0</code> and the target IP set to the address it wants to claim); if another device on the network replies with its MAC address, an IP conflict is detected and the OS aborts the assignment (falling back to an APIPA <code>169.254.x.x</code> address). If no reply is received, the host announces its ownership using a <strong>Gratuitous ARP</strong> packet.</li>
         </ul>
 
         <h3>1.6. BOOTP, DHCP</h3>
         <ul>
-          <li><strong>BOOTP:</strong> An older network protocol that allowed devices to automatically obtain an IP address during the boot process.</li>
-          <li><strong>DHCP:</strong> (Dynamic Host Configuration Protocol) The modern evolution of BOOTP that dynamically leases IP addresses from a pool and automatically provides other settings like the default gateway.</li>
+          <li><strong>BOOTP:</strong> (Bootstrap Protocol) A legacy UDP-based network protocol (using server port 67 and client port 68) originally designed to allow diskless workstations to obtain an IP address and locate a boot image file during startup. BOOTP relies on static, manually configured tables mapping each client's MAC address to a fixed IP address on the server and provides no mechanism to reclaim unused addresses.</li>
+          <li><strong>DHCP:</strong> (Dynamic Host Configuration Protocol) The modern, backward-compatible evolution of BOOTP that automates host network configuration using dynamic address pools and temporary <em>lease times</em>. Through a four-step message exchange known as <strong>DORA</strong> (<em>Discover, Offer, Request, Acknowledge</em>), a DHCP server dynamically assigns an available IPv4 address along with the subnet mask, default gateway, and DNS server addresses, automatically reclaiming and recycling the IP if the client releases it or fails to renew the lease before expiration.</li>
         </ul>
 
         <h3>1.7. VLANs</h3>
         <ul>
-            <li><strong>VLANs:</strong> (Virtual Local Area Networks) A technology that logically divides a single physical switch into multiple isolated networks, improving security and reducing broadcast traffic.</li>
+          <li><strong>VLANs:</strong> (Virtual Local Area Networks) A Layer 2 switching technology defined by the <strong>IEEE 802.1Q</strong> standard that logically partitions a single physical switch into multiple isolated broadcast domains without requiring separate physical hardware. Switch ports are configured either as <em>access ports</em> (assigned to a single VLAN for end devices) or <em>trunk ports</em> (carrying traffic for multiple VLANs between switches by inserting a 4-byte 802.1Q VLAN tag into the Ethernet frame header). VLANs improve network security, simplify departmental segmentation, and contain broadcast traffic, requiring a Layer 3 router or Layer 3 switch to route packets between different VLANs.</li>
         </ul>
 
         <h2>2. Practical part</h2>
@@ -177,7 +177,7 @@ figcaption { font-size: .88rem; color: #000000; margin-top: 6px; font-style: ita
         </figure>
 
         <h3>2.2. Find the producer of your network adapter.</h3>
-        <p>Looking up the MAC address OUI prefix (<code>88:F4:DA</code>) in the Wireshark OUI database identified the network adapter producer as Intel Corporate</p>
+        <p>Looking up the MAC address OUI prefix (<code>88:F4:DA</code>) in the Wireshark OUI database identified the network adapter producer as Intel Corporate.</p>
         <figure>
             <img src="images/2_2_image.png" alt="OUI lookup result identifying Intel Corporate as the network adapter producer" width="800">
             <figcaption>Figure 2.2: Network adapter manufacturer (Intel Corporate) identified via the MAC address OUI prefix (88:F4:DA).</figcaption>
@@ -201,7 +201,7 @@ figcaption { font-size: .88rem; color: #000000; margin-top: 6px; font-style: ita
         <p>DHCP traffic was captured in Wireshark using the <code>dhcp</code> display filter. The four-packet DORA sequence (Discover, Offer, Request, and ACK) required to obtain the IPv4 lease was isolated.</p>
         <figure>
             <img src="images/2_5_image.png" alt="Wireshark capture of DHCP DORA packets" width="800">
-            <figcaption>Figure 2.5: Wireshark capture showing the four DHCP DORA packets (Discover, Offer, Request, ACK)</figcaption>
+            <figcaption>Figure 2.5: Wireshark capture showing the four DHCP DORA packets (Discover, Offer, Request, ACK).</figcaption>
         </figure>
 
         <h3>2.6. Release and renew your IP address using ipconfig.</h3>
