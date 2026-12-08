@@ -120,13 +120,223 @@ figcaption { font-size: .88rem; color: #000000; margin-top: 6px; font-style: ita
         
 1.      <h2>Theoretical part</h2>
         <h3>1.1. ISO/OSI model and protocol assignment</h3>
-        <p>...</p>
+        <p>The ISO/OSI reference model describes network communication as a stack of seven layers. Each layer offers a defined set of services to the layer above it and uses the services of the layer below it. Peer layers on two different hosts communicate logically through a protocol, while the data physically travels down the stack at the sender (encapsulation), across the network, and up the stack at the receiver (decapsulation). Dividing the problem in this way gives every layer a clear responsibility and allows implementations to be replaced independently, as long as the interfaces and standards are respected.</p>
+        <h4>The seven layers</h4>
+        <ul>
+            <li><strong>Layer 7 - Application.</strong> Provides network services directly to user applications, such as web access, e-mail, file transfer and name resolution.</li>
+            <li><strong>Layer 6 - Presentation.</strong> Makes data representations understandable between heterogeneous systems. It defines the abstract and transfer syntax, serialization, character encoding (for example UTF-8), compression and encryption.</li>
+            <li><strong>Layer 5 - Session.</strong> Manages the structure and continuity of a dialogue between applications: establishment, dialogue control with tokens, synchronization with checkpoints, recovery after failures, and orderly release. A session is not the same as a transport connection, because it can survive a reconnect.</li>
+            <li><strong>Layer 4 - Transport.</strong> Provides end-to-end communication between application processes, using port numbers for multiplexing and demultiplexing. TCP adds reliability, flow control and congestion control, while UDP offers a minimal best-effort datagram service.</li>
+            <li><strong>Layer 3 - Network.</strong> Performs logical (IP) addressing, routing, packet forwarding, fragmentation and internetworking between different networks. NAT also operates at this layer.</li>
+            <li><strong>Layer 2 - Data Link.</strong> Provides framing, physical (MAC) addressing, error detection and medium access control between directly connected nodes.</li>
+            <li><strong>Layer 1 - Physical.</strong> Transmits raw bits over the medium (copper, fiber or radio), and defines voltages, signalling, connectors and cables.</li>
+        </ul>
+
+        <p>The OSI protocols themselves are rarely used today, but the layer responsibilities remain central in APIs, middleware and distributed systems. The Internet (TCP/IP) architecture merges layers 5-7 into a single Application layer, so it consists of the Application, Transport, Internet and Link layers. For this reason, some protocols cannot be assigned to exactly one OSI layer. TLS is the typical example: in practice it sits above the transport layer and below the application protocol, and it provides functions that belong both to the presentation and the session responsibilities.</p>
+
 
         <h3>1.2. Protocol Data Units (PDUs) for corresponding layers</h3>
-        <p>...</p>
+        <p>A Protocol Data Unit is the unit of data exchanged between peer entities of a given layer. Each layer receives a PDU from the layer above, adds its own header (the data link layer also adds a trailer), and passes the result to the layer below, which treats it as its payload.</p>
+        <table border="1" cellpadding="6" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>Layer</th>
+                    <th>PDU</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>7 - Application</td>
+                    <td>Data (message)</td>
+                </tr>
+                <tr>
+                    <td>6 - Presentation</td>
+                    <td>Data (message)</td>
+                </tr>
+                <tr>
+                    <td>5 - Session</td>
+                    <td>Data (message)</td>
+                </tr>
+                <tr>
+                    <td>4 - Transport</td>
+                    <td>Segment (TCP) or datagram (UDP)</td>
+                </tr>
+                <tr>
+                    <td>3 - Network</td>
+                    <td>Packet (IP datagram)</td>
+                </tr>
+                <tr>
+                    <td>2 - Data Link</td>
+                    <td>Frame</td>
+                </tr>
+                <tr>
+                    <td>1 - Physical</td>
+                    <td>Bit</td>
+                </tr>
+            </tbody>
+        </table>
+
 
         <h3>1.3. Protocol assignments to ISO/OSI layers</h3>
-        <p>...</p>
+        <p>The table below assigns each of the given protocols to its corresponding layer. Protocols that cover both the physical medium and the access to it (for example IEEE 802.11) are placed in layers 1 and 2.</p>
+<table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Protocol</th>
+            <th>OSI layer</th>
+            <th>Comment</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>ARP</td>
+            <td>2 - Data Link</td>
+            <td>Maps IP addresses to MAC addresses; sometimes described as layer 2.5.</td>
+        </tr>
+        <tr>
+            <td>Bluetooth</td>
+            <td>1-2 - Physical and Data Link</td>
+            <td>Wireless personal area network standard.</td>
+        </tr>
+        <tr>
+            <td>DHCP</td>
+            <td>7 - Application</td>
+            <td>Automatic IP configuration, carried over UDP.</td>
+        </tr>
+        <tr>
+            <td>DNS</td>
+            <td>7 - Application</td>
+            <td>Translates names to addresses; UDP or TCP port 53.</td>
+        </tr>
+        <tr>
+            <td>FTP</td>
+            <td>7 - Application</td>
+            <td>File transfer.</td>
+        </tr>
+        <tr>
+            <td>HTTP</td>
+            <td>7 - Application</td>
+            <td>Web request-response protocol.</td>
+        </tr>
+        <tr>
+            <td>ICMP</td>
+            <td>3 - Network</td>
+            <td>Control and error messages, carried inside IP.</td>
+        </tr>
+        <tr>
+            <td>IEEE 1394</td>
+            <td>1-2 - Physical and Data Link</td>
+            <td>FireWire serial bus.</td>
+        </tr>
+        <tr>
+            <td>IEEE 802.11</td>
+            <td>1-2 - Physical and Data Link</td>
+            <td>Wi-Fi (PHY and MAC sublayer).</td>
+        </tr>
+        <tr>
+            <td>IGMP</td>
+            <td>3 - Network</td>
+            <td>Multicast group management, carried inside IP.</td>
+        </tr>
+        <tr>
+            <td>IPv4</td>
+            <td>3 - Network</td>
+            <td>32-bit logical addressing.</td>
+        </tr>
+        <tr>
+            <td>IPv6</td>
+            <td>3 - Network</td>
+            <td>128-bit logical addressing.</td>
+        </tr>
+        <tr>
+            <td>L2TP</td>
+            <td>2 - Data Link</td>
+            <td>Layer 2 Tunneling Protocol; it is a tunneling protocol, not a classic session protocol.</td>
+        </tr>
+        <tr>
+            <td>MIME</td>
+            <td>6 - Presentation</td>
+            <td>Describes the format and encoding of message content.</td>
+        </tr>
+        <tr>
+            <td>NetBIOS</td>
+            <td>5 - Session</td>
+            <td>Named sessions between hosts in a local network.</td>
+        </tr>
+        <tr>
+            <td>NNTP</td>
+            <td>7 - Application</td>
+            <td>Transfer of network news.</td>
+        </tr>
+        <tr>
+            <td>RS-232</td>
+            <td>1 - Physical</td>
+            <td>Serial interface standard.</td>
+        </tr>
+        <tr>
+            <td>RS-449</td>
+            <td>1 - Physical</td>
+            <td>Serial interface standard, successor of RS-232.</td>
+        </tr>
+        <tr>
+            <td>RTP</td>
+            <td>7 - Application</td>
+            <td>Real-time media transport over UDP; some tables place it in layer 5.</td>
+        </tr>
+        <tr>
+            <td>SIP</td>
+            <td>7 - Application</td>
+            <td>Signalling for VoIP sessions; some tables place it in layer 5.</td>
+        </tr>
+        <tr>
+            <td>SLIP</td>
+            <td>2 - Data Link</td>
+            <td>Serial Line IP, a simple framing of IP packets over serial lines.</td>
+        </tr>
+        <tr>
+            <td>SSL</td>
+            <td>6 - Presentation</td>
+            <td>Encryption and protection above the transport layer; sometimes placed in layer 5.</td>
+        </tr>
+        <tr>
+            <td>TCP</td>
+            <td>4 - Transport</td>
+            <td>Reliable, ordered byte stream.</td>
+        </tr>
+        <tr>
+            <td>Telnet</td>
+            <td>7 - Application</td>
+            <td>Remote terminal access.</td>
+        </tr>
+        <tr>
+            <td>TLS</td>
+            <td>6 - Presentation</td>
+            <td>Confidentiality, integrity and authentication above the transport layer; not cleanly one OSI layer.</td>
+        </tr>
+        <tr>
+            <td>UDP</td>
+            <td>4 - Transport</td>
+            <td>Connectionless best-effort datagrams.</td>
+        </tr>
+        <tr>
+            <td>USB</td>
+            <td>1-2 - Physical and Data Link</td>
+            <td>Serial bus standard.</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>In summary, the protocols are grouped by layer as follows:</p>
+<ul>
+    <li><strong>Layer 7 (Application):</strong> DHCP, DNS, FTP, HTTP, NNTP, RTP, SIP, Telnet.</li>
+    <li><strong>Layer 6 (Presentation):</strong> MIME, SSL, TLS.</li>
+    <li><strong>Layer 5 (Session):</strong> NetBIOS.</li>
+    <li><strong>Layer 4 (Transport):</strong> TCP, UDP.</li>
+    <li><strong>Layer 3 (Network):</strong> ICMP, IGMP, IPv4, IPv6.</li>
+    <li><strong>Layer 2 (Data Link):</strong> ARP, L2TP, SLIP.</li>
+    <li><strong>Layers 1-2 (Physical and Data Link):</strong> Bluetooth, IEEE 1394, IEEE 802.11, USB.</li>
+    <li><strong>Layer 1 (Physical):</strong> RS-232, RS-449.</li>
+</ul>
 
         <h2>2. Practical part</h2>
         <h3>2.1. Use the ping command to verify connectivity to google.com. Utilize Wireshark to capture and identify all protocols involved in this communication. Categorize the identified protocols according to the ISO/OSI reference model layers.</h3>
