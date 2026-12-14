@@ -340,31 +340,114 @@ figcaption { font-size: .88rem; color: #000000; margin-top: 6px; font-style: ita
 
         <h2>2. Practical part</h2>
         <h3>2.1. Use the ping command to verify connectivity to google.com. Utilize Wireshark to capture and identify all protocols involved in this communication. Categorize the identified protocols according to the ISO/OSI reference model layers.</h3>
-        <p>...</p>
+        <p>I ran <code>ping google.com</code> from the terminal. The name was resolved and all 15 echo requests received a reply (0% packet loss, average round-trip time 42.338 ms), confirming connectivity. In Wireshark, filtered with <code>dns || icmp || icmpv6 || arp</code>, the ping appears as ICMP Echo Request/Reply pairs (<code>id=0x1e94</code>) between <code>10.239.196.228</code> and <code>108.177.119.100</code>, together with ARP exchanges with the default gateway <code>10.239.192.1</code>. The DNS packets visible in the same view belong to background traffic (<code>main.vscode-cdn.net</code>), not to the ping itself.</p>
+        <ul>
+            <li><strong>Layer 3 (Network):</strong> IPv4 carries the ping between the local host and Google; ICMP (Echo Request/Reply) is the control protocol used by <code>ping</code>, sent directly over IP, with no TCP/UDP.</li>
+            <li><strong>Layer 2 (Data Link):</strong> Ethernet II frames carry the packets on the local link, and ARP resolves the gateway's IPv4 address to its MAC address (<code>00:fe:ed:c0:ff:ee</code>).</li>
+        </ul>
         <figure>
-            <img src="images/.png" alt="Description of image" width="800">
-            <figcaption>Description of image</figcaption>
+            <img src="images/2_1_0.png" alt="Terminal output of ping google.com with 0 percent packet loss" width="800">
+            <figcaption>Figure 2.1a: Terminal running <code>ping google.com</code> — 15 packets transmitted and received, 0% loss, min/avg/max 37.042/42.338/84.724 ms.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_1_1.png" alt="Wireshark list of ICMP echo request and reply packets to google.com" width="800">
+            <figcaption>Figure 2.1b: Wireshark filtered view (<code>dns || icmp || icmpv6 || arp</code>) showing ICMP Echo Request/Reply pairs (<code>id=0x1e94</code>, TTL 64/104) and an ARP exchange with the gateway; the DNS rows are background traffic.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_1_2.png" alt="Continuation of the Wireshark ICMP echo list" width="800">
+            <figcaption>Figure 2.1c: Continuation of the same capture (sequences 4–14), showing every ping answered, followed by later ARP traffic in the filtered view.</figcaption>
         </figure>
 
         <h3>2.2. Utilize SCP (Secure Copy Protocol) to upload any image file from your local machine to the main directory on the server at studife.it.p.lodz.pl. Employ Wireshark to capture and analyze the protocols involved in this data transfer. Classify the detected protocols according to their respective ISO/OSI layers.</h3>
-        <p>...</p>
+        <p>I used SCP to upload a local image file to the server <code>studife.it.p.lodz.pl</code> (<code>212.51.220.81</code>). The Wireshark capture on the <code>utun6</code> interface, filtered with <code>dns || arp || ip.addr == 212.51.220.81</code>, shows a TCP connection to port 22 followed by the SSHv2 handshake (protocol banners, key exchange) and then encrypted packets. As expected with SCP-over-SSH, the transferred file content itself is not readable in the capture; the Protocol Hierarchy shows SSH dominating the traffic (163 packets, 92.5% of the displayed bytes).</p>
+        <ul>
+            <li><strong>Layer 7 (Application):</strong> SCP runs over SSHv2 (<code>SSH-2.0-OpenSSH_10.2</code> / <code>OpenSSH_10.2p1 Ubuntu</code>), which provides the encrypted session for the file transfer.</li>
+            <li><strong>Layer 4 (Transport):</strong> TCP (port 59321 ↔ 22) provides the reliable, ordered transport; its SYN packet opens the connection.</li>
+            <li><strong>Layer 3 (Network):</strong> IPv4 carries all packets between <code>172.26.229.102</code> and <code>212.51.220.81</code>. On the <code>utun6</code> tunnel interface the encapsulation is Raw IP, so no Ethernet header appears in this capture.</li>
+        </ul>
         <figure>
-            <img src="images/.png" alt="Description of image" width="800">
-            <figcaption>Description of image</figcaption>
+            <img src="images/2_2_1.png" alt="Wireshark list of SSHv2 key exchange and encrypted packets to studife server" width="800">
+            <figcaption>Figure 2.2a: Wireshark list filtered by the server IP — TCP to port 22, SSHv2 protocol banners, key exchange, and encrypted packets.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_2_2.png" alt="Wireshark packet detail of a DNS query over UDP and IPv4" width="800">
+            <figcaption>Figure 2.2b: Detail of frame 63 (<code>raw:ip:udp:dns</code>) — a background DNS query in the same capture, showing the IPv4/UDP encapsulation used on <code>utun6</code>.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_2_3.png" alt="Wireshark packet detail of the TCP SYN packet opening the SSH connection" width="800">
+            <figcaption>Figure 2.2c: Detail of frame 210 (<code>raw:ip:tcp</code>) — the TCP SYN packet (flags SYN/ECE/CWR, MSS 1460) that opens the connection to port 22.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_2_4.png" alt="Wireshark packet detail of the SSH client protocol banner" width="800">
+            <figcaption>Figure 2.2d: Detail of frame 214 (<code>raw:ip:tcp:ssh</code>) — the SSH client banner <code>SSH-2.0-OpenSSH_10.2</code> over TCP, after the server banner in frame 216.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_2_5.png" alt="Wireshark protocol hierarchy statistics for the SCP capture" width="800">
+            <figcaption>Figure 2.2e: Protocol Hierarchy Statistics for the filtered capture — IPv4 in all 261 displayed packets, TCP in 257, and SSH in 163 (92.5% of bytes); DNS/UDP accounts for only 4 background packets.</figcaption>
         </figure>
 
         <h3>2.3. Access the webpage it.p.lodz.pl. Use Wireshark to capture and list all protocols involved in the communication. Assign each protocol to the appropriate layer of the ISO/OSI model.</h3>
-        <p>...</p>
+        <p>I accessed <code>it.p.lodz.pl</code> while capturing on Wi-Fi (<code>en0</code>). A DNS query to <code>8.8.8.8</code> resolved the name to <code>212.51.208.176</code>; an HTTP <code>GET /</code> to port 80 was answered with <code>301 Moved Permanently</code>, and a TLS Client Hello with SNI <code>it.p.lodz.pl</code> to port 443 is also captured, followed by the encrypted HTTPS communication.</p>
+        <ul>
+            <li><strong>Layer 7 (Application):</strong> DNS resolves the hostname; HTTP performs the initial request (<code>GET /</code>, answered 301) and, over TLS, the actual web content.</li>
+            <li><strong>Layer 6 (Presentation):</strong> TLS encrypts the communication above TCP (Client Hello with SNI <code>it.p.lodz.pl</code>).</li>
+            <li><strong>Layer 4 (Transport):</strong> UDP carries DNS, and TCP carries HTTP/TLS (350 of the 417 captured packets).</li>
+            <li><strong>Layer 3 (Network):</strong> IPv4 carries the website traffic (404 packets; the 2 IPv6 packets belong to background mDNS).</li>
+            <li><strong>Layer 2 (Data Link):</strong> Ethernet II frames on the local link, with ARP resolving the default gateway (<code>10.239.192.1</code> ↔ <code>00:fe:ed:c0:ff:ee</code>).</li>
+        </ul>
         <figure>
-            <img src="images/.png" alt="Description of image" width="800">
-            <figcaption>Description of image</figcaption>
+            <img src="images/2_3_1.png" alt="Wireshark protocol hierarchy statistics for the it.p.lodz.pl capture" width="800">
+            <figcaption>Figure 2.3a: Protocol Hierarchy Statistics for the whole capture (417 packets) — Ethernet/IPv4 with TCP/TLS dominating, plus small amounts of UDP/mDNS, DNS, HTTP and ARP; IPv6/mDNS is background traffic.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_3_2.png" alt="Wireshark packet detail of the DNS query for it.p.lodz.pl" width="800">
+            <figcaption>Figure 2.3b: DNS query for <code>it.p.lodz.pl</code> (frame 151, <code>0xb623</code>) to <code>8.8.8.8</code> over UDP/53, answered with A <code>212.51.208.176</code> in frame 152.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_3_3.png" alt="Wireshark packet detail of the HTTP GET request to it.p.lodz.pl" width="800">
+            <figcaption>Figure 2.3c: HTTP <code>GET / HTTP/1.1</code> (frame 163) to <code>212.51.208.176</code> on port 80, answered in frame 165 with <code>301 Moved Permanently</code>.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_3_4.png" alt="Wireshark TLS Client Hello packets filtered by handshake type" width="800">
+            <figcaption>Figure 2.3d: TLS Client Hello packets (filter <code>tls.handshake.type == 1</code>); the list includes packet 177 with SNI <code>it.p.lodz.pl</code> to port 443 (the selected packet 73 is background traffic).</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_3_5.png" alt="Wireshark ARP packets between the host and the default gateway" width="800">
+            <figcaption>Figure 2.3e: ARP request/reply between the host (<code>10.239.196.228</code>) and the default gateway (<code>10.239.192.1</code>, <code>00:fe:ed:c0:ff:ee</code>).</figcaption>
         </figure>
 
         <h3>2.4. Access the webpage studife.it.p.lodz.pl. Use Wireshark to capture and list all protocols involved in the communication. Categorize the identified protocols within the ISO/OSI layers.</h3>
-        <p>...</p>
+        <p>I accessed <code>studife.it.p.lodz.pl</code> while capturing on Wi-Fi (<code>en0</code>). DNS resolved the name (via CNAME <code>studife.ics.p.lodz.pl</code>) to <code>212.51.220.81</code>; an HTTP <code>GET /</code> to port 80 was answered with <code>200 OK (text/html)</code>, and a TLS Client Hello with SNI <code>studife.it.p.lodz.pl</code> to port 443 was also captured. The Protocol Hierarchy of the whole 1570-packet capture additionally shows background protocols (QUIC, NTP, NetBIOS Name Service, mDNS) that are not part of this website's communication.</p>
+        <ul>
+            <li><strong>Layer 7 (Application):</strong> DNS resolves the hostname; HTTP performs the request (<code>GET /</code>, answered 200 OK) and, over TLS, the actual web content.</li>
+            <li><strong>Layer 6 (Presentation):</strong> TLS encrypts the communication above TCP (Client Hello with SNI <code>studife.it.p.lodz.pl</code>).</li>
+            <li><strong>Layer 4 (Transport):</strong> UDP carries DNS (and the background QUIC/NTP/mDNS/NetBIOS traffic); TCP carries HTTP/TLS (1343 of the 1570 captured packets).</li>
+            <li><strong>Layer 3 (Network):</strong> IPv4 carries the website traffic (1542 packets; the 2 IPv6 packets belong to background mDNS, and 1 background ICMP packet is also present).</li>
+            <li><strong>Layer 2 (Data Link):</strong> Ethernet II frames on the local link, with ARP resolving the default gateway (<code>10.239.192.1</code> ↔ <code>00:fe:ed:c0:ff:ee</code>).</li>
+        </ul>
         <figure>
-            <img src="images/.png" alt="Description of image" width="800">
-            <figcaption>Description of image</figcaption>
+            <img src="images/2_4_1.png" alt="Wireshark protocol hierarchy statistics for the studife capture" width="800">
+            <figcaption>Figure 2.4a: Protocol Hierarchy Statistics for the whole capture (1570 packets) — Ethernet/IPv4 with TCP/TLS dominating, plus background UDP protocols (QUIC, NTP, NetBIOS, mDNS, DNS), 1 ICMP packet and ARP.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_4_2.png" alt="Wireshark packet detail of the DNS query for studife.it.p.lodz.pl" width="800">
+            <figcaption>Figure 2.4b: DNS query for <code>studife.it.p.lodz.pl</code> (frame 66, <code>0xaa88</code>) to <code>8.8.8.8</code> over UDP/53, answered with CNAME <code>studife.ics.p.lodz.pl</code> and A <code>212.51.220.81</code>.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_4_3.png" alt="Wireshark packet detail of the HTTP GET request to studife.it.p.lodz.pl" width="800">
+            <figcaption>Figure 2.4c: HTTP <code>GET / HTTP/1.1</code> (frame 92, Host <code>studife.it.p.lodz.pl</code>) to port 80, answered in frame 98 with <code>200 OK (text/html)</code>.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_4_4.png" alt="Wireshark TLS Client Hello packets for studife.it.p.lodz.pl" width="800">
+            <figcaption>Figure 2.4d: TLS Client Hello packets with SNI <code>studife.it.p.lodz.pl</code> (filter on the SNI extension); frame 106 shows the TLS 1.3 handshake record to port 443.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_4_5.png" alt="Wireshark TCP handshake packets for the studife connection" width="800">
+            <figcaption>Figure 2.4e: TCP handshake of the connection — SYN and SYN-ACK packets are listed (ports 80/443), and the selected frame 104 shows a SYN-ACK detail.</figcaption>
+        </figure>
+        <figure>
+            <img src="images/2_4_6.png" alt="Wireshark ARP packets between the host and the default gateway" width="800">
+            <figcaption>Figure 2.4f: ARP request/reply between the default gateway (<code>10.239.192.1</code>) and the host (<code>10.239.196.228</code> at <code>8e:17:f8:d2:3b:10</code>).</figcaption>
         </figure>
 
     </main>
